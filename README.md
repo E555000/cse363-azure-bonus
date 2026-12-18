@@ -1,22 +1,27 @@
-# CSE363 – Azure Bonus (5 Marks)
+﻿# CSE363 – Azure Bonus (5 Marks)
 
-Live app: http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloudnotes`, resource group `rg-cse363-azure-bonus`, Denmark East)
+**Mohamed Hany (23100836) & Malak Ibrahim (23101487)**
+
+Live app: https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloudnotes`, resource group `rg-cse363-azure-bonus`, Denmark East)
 
 | File / folder | What it is |
 |---|---|
 | `Azure_Bonus_Technical_Report.pdf` | Technical report (cover + 6 pages + screenshot appendix): implementation, AWS vs Azure comparison, cost, problems |
 | `Azure_Bonus_Presentation.pdf` | 16-slide presentation for the demo / discussion |
-| `Azure_Bonus_CLI_Commands.pdf` | All 70 commands in execution order: what each does, the command, its real output |
+| `Azure_Bonus_CLI_Commands.pdf` | All 75 commands in execution order: what each does, the command, its real output |
 | `diagram/` | Architecture diagram (SVG + PNG) |
 | `screenshots/` | Portal & browser screenshots (A = networking, B = compute/app, C = disk/snapshot, D = blob/SAS, E = RBAC, F = cost) |
-| `screenshots/cli/` | One terminal screenshot per command step (70) |
-| `app/` | Source code: Flask app, templates, Dockerfile, docker-compose.yml, requirements.txt |
+| `screenshots/cli/` | One terminal screenshot per command step (75) |
+| `test screens/` | Live tests run in Azure Cloud Shell (resources, app health, NSG, SAS, RBAC) |
+| `app/` | Source code: Flask app, templates, Dockerfile, docker-compose.yml (Flask + Caddy), Caddyfile, requirements.txt |
 | `scripts/all-commands.ps1` | Every command in order (re-runnable reference) |
 | `scripts/vm-setup.sh` | Runs on the VM: formats/mounts the data disk, installs Docker |
 | `scripts/mi-test.sh` | Runs on the VM: managed-identity least-privilege test (read 200 / write 403 / delete 403) |
 | `scripts/cleanup.ps1` | **Run after recording the demo video** – deletes everything (stops all charges) |
 | `logs/commands.jsonl` | Raw log of every executed command with timestamp and output |
 | `docs/src/` | HTML sources of the three PDFs (editable) |
+
+HTTPS: a Caddy container in front of Flask gets a free Let's Encrypt certificate automatically and redirects HTTP to HTTPS (NSG allows 80 and 443).
 
 SSH into the VM (only works from the admin IP allowed in the NSG):
 

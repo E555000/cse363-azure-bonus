@@ -40,7 +40,7 @@
   <text x="338" y="158" font-size="14" font-weight="600" fill="#0b5a0b">snet-public · 10.10.1.0/24</text>
   <rect x="610" y="143" width="298" height="64" rx="6" fill="#fde7e9" stroke="#a4262c"/>
   <text x="620" y="161" font-size="12" font-weight="600" fill="#a4262c">NSG nsg-public (subnet level)</text>
-  <text x="620" y="177" font-size="11.5" fill="#323130">100 Allow TCP 80 from Internet</text>
+  <text x="620" y="177" font-size="11.5" fill="#323130">100/105 Allow TCP 80, 443 from Internet</text>
   <text x="620" y="191" font-size="11.5" fill="#323130">110 Allow TCP 22 from 102.41.128.224/32</text>
   <text x="620" y="205" font-size="11.5" fill="#323130">4000 Deny all other Internet inbound</text>
 
@@ -57,7 +57,7 @@
   <rect x="356" y="290" width="330" height="110" rx="8" fill="#ffffff" stroke="#2496ed" stroke-width="1.5"/>
   <text x="370" y="312" font-size="13" font-weight="600" fill="#0b6aa8">Docker container "cloudnotes"</text>
   <text x="370" y="331" font-size="12">python:3.12-slim · Flask + Gunicorn · non-root</text>
-  <text x="370" y="349" font-size="12">host :80 → container :5000 (Compose)</text>
+  <text x="370" y="349" font-size="12">Caddy :80/:443 (Let's Encrypt TLS) → web:5000</text>
   <text x="370" y="367" font-size="12">/data = bind mount of /mnt/appdata</text>
   <text x="370" y="385" font-size="12" fill="#605e5c">reads VM info + token from IMDS</text>
 
@@ -119,7 +119,7 @@
 
   <!-- arrows -->
   <path d="M230,160 C290,160 300,190 338,192" fill="none" stroke="#107c10" stroke-width="2.2" marker-end="url(#ag)"/>
-  <text x="236" y="150" font-size="12" fill="#107c10" font-weight="600">HTTP :80</text>
+  <text x="236" y="150" font-size="12" fill="#107c10" font-weight="600">HTTPS :443</text>
   <path d="M463,216 L463,232" stroke="#107c10" stroke-width="2.2" marker-end="url(#ag)"/>
 
   <path d="M230,420 C290,420 300,345 340,345" fill="none" stroke="#323130" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>

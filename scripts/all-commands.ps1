@@ -211,3 +211,18 @@ az resource list -g rg-cse363-azure-bonus --query '[].{Name:name, Type:type, Loc
 
 # [70] step 5.1 - Cost: Create a monthly 15 USD budget for the resource group
 az rest --method put --url 'https://management.azure.com/subscriptions/6bb65a64-cb31-4406-b2ed-33c337b962a5/resourceGroups/rg-cse363-azure-bonus/providers/Microsoft.Consumption/budgets/budget-cse363-bonus?api-version=2023-05-01' --body @scripts/budget.json -o table
+
+# [71] step 1.19 - Networking: Allow HTTPS (443) from the Internet
+az network nsg rule create -g rg-cse363-azure-bonus --nsg-name nsg-public -n Allow-HTTPS-Internet --priority 105 --direction Inbound --access Allow --protocol Tcp --source-address-prefixes Internet --source-port-ranges '*' --destination-address-prefixes '*' --destination-port-ranges 443 --description 'Public HTTPS traffic (Caddy + Lets Encrypt)' -o table
+
+# [72] step 2.10 - Compute: Copy the Caddy configuration to the VM
+scp -i ~/.ssh/cloudnotes_azure app/Caddyfile app/docker-compose.yml azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com:~/app/
+
+# [73] step 2.11 - Compute: Start Caddy (HTTPS reverse proxy) with Docker Compose
+ssh -i ~/.ssh/cloudnotes_azure azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com 'cd ~/app && sudo docker compose up -d && sudo docker ps'
+
+# [74] step 2.12 - Compute: Test HTTPS and the HTTP->HTTPS redirect
+curl -s -o NUL -w 'https -> HTTP %{http_code}, TLS verify=%{ssl_verify_result} (0 = valid), %{time_total}s' https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/ ; curl -s -o NUL -w ' | http -> HTTP %{http_code} redirect to %{redirect_url}' http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/
+
+# [75] step 2.13 - Compute: Show the TLS certificate
+openssl-like check (PowerShell SslStream): connect to cloudnotes-zes25.denmarkeast.cloudapp.azure.com:443 and print certificate subject, issuer, validity and TLS version
