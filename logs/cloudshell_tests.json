@@ -1,0 +1,233 @@
+[
+ {
+  "id": "1",
+  "section": "Account & resources",
+  "title": "Who am I and which subscription?",
+  "why": "Shows the Azure for Students subscription and the signed-in university account that owns every resource.",
+  "cmd": "az account show --query \"{Subscription:name, User:user.name, Tenant:tenantDisplayName}\" -o table",
+  "expected": "Azure for Students + your AIU account.",
+  "output": "Subscription        User                                 Tenant\n------------------  -----------------------------------  --------------------------------\nAzure for Students  mohamed.abdelhaleem.2024@Aiu.edu.eg  Alamein International University",
+  "local": true
+ },
+ {
+  "id": "2",
+  "section": "Account & resources",
+  "title": "List every resource of the project",
+  "why": "Everything lives in one resource group in Denmark East: VNet, 2 NSGs, public IP, NIC, VM, 2 disks, storage account, snapshot.",
+  "cmd": "az resource list -g $RG --query \"[].{Name:name, Type:type, Location:location}\" -o table",
+  "expected": "10 resources, all in denmarkeast.",
+  "output": "Name                Type                                     Location\n------------------  ---------------------------------------  -----------\nvnet-cloudnotes     Microsoft.Network/virtualNetworks        denmarkeast\nnsg-public          Microsoft.Network/networkSecurityGroups  denmarkeast\nnsg-private         Microsoft.Network/networkSecurityGroups  denmarkeast\npip-cloudnotes      Microsoft.Network/publicIPAddresses      denmarkeast\nvm-cloudnotesVMNic  Microsoft.Network/networkInterfaces      denmarkeast\nvm-cloudnotes       Microsoft.Compute/virtualMachines        denmarkeast\nosdisk-cloudnotes   Microsoft.Compute/disks                  denmarkeast\ndisk-appdata        Microsoft.Compute/disks                  denmarkeast\nstcloudnoteszes25   Microsoft.Storage/storageAccounts        denmarkeast\nsnap-appdata-1      Microsoft.Compute/snapshots              denmarkeast",
+  "local": true
+ },
+ {
+  "id": "3",
+  "section": "Compute & app",
+  "title": "VM status, size, IP and DNS name",
+  "why": "-d (details) adds the power state, public IP and FQDN to the VM information.",
+  "cmd": "az vm show -d -g $RG -n $VM --query \"{VM:name, State:powerState, Size:hardwareProfile.vmSize, OS:storageProfile.imageReference.offer, PublicIP:publicIps, FQDN:fqdns}\" -o table",
+  "expected": "VM running, Standard_B1s, ubuntu 24.04, 9.205.26.179.",
+  "output": "VM             State       Size          OS                PublicIP      FQDN\n-------------  ----------  ------------  ----------------  ------------  -----------------------------------------------\nvm-cloudnotes  VM running  Standard_B1s  ubuntu-24_04-lts  9.205.26.179  cloudnotes-zes25.denmarkeast.cloudapp.azure.com",
+  "local": true
+ },
+ {
+  "id": "4",
+  "section": "Compute & app",
+  "title": "App health over HTTPS",
+  "why": "Calls the /health endpoint of the Flask container: note count, database path on the managed disk and VM metadata read from IMDS.",
+  "cmd": "curl -s -w \"\\nHTTP %{http_code}\\n\" https://$APP/health",
+  "expected": "JSON with \"status\":\"ok\" and HTTP 200.",
+  "output": "{\"db\":\"/data/notes.db\",\"notes\":4,\"status\":\"ok\",\"vm\":{\"location\":\"DenmarkEast\",\"name\":\"vm-cloudnotes\",\"os\":\"ubuntu-24_04-lts server\",\"resourceGroup\":\"rg-cse363-azure-bonus\",\"vmSize\":\"Standard_B1s\"}}\n\nHTTP 200",
+  "local": true
+ },
+ {
+  "id": "5",
+  "section": "Compute & app",
+  "title": "HTTP is redirected to HTTPS",
+  "why": "Caddy answers plain HTTP with a permanent redirect to the HTTPS address.",
+  "cmd": "curl -s -o /dev/null -w \"HTTP %{http_code} -> %{redirect_url}\\n\" http://$APP/",
+  "expected": "HTTP 308 -> https://cloudnotes-zes25.../",
+  "output": "HTTP 308 -> https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/",
+  "local": true
+ },
+ {
+  "id": "6",
+  "section": "Compute & app",
+  "title": "Show the TLS certificate",
+  "why": "Opens a TLS connection and prints the certificate: issued by Let's Encrypt for the VM's DNS name, with its validity dates.",
+  "cmd": "echo | openssl s_client -connect $APP:443 -servername $APP 2>/dev/null | openssl x509 -noout -subject -issuer -dates",
+  "expected": "subject CN = cloudnotes-zes25..., issuer O = Let's Encrypt.",
+  "output": "subject=CN=cloudnotes-zes25.denmarkeast.cloudapp.azure.com\nissuer=C=US, O=Let's Encrypt, CN=YE2\nnotBefore=Dec 18 20:37:19 2026 GMT\nnotAfter=Mar 18 20:37:18 2027 GMT",
+  "local": true
+ },
+ {
+  "id": "7",
+  "section": "Compute & app",
+  "title": "Look inside the VM without SSH (Run Command)",
+  "why": "az vm run-command executes a script through the Azure VM agent, so it works from Cloud Shell even though SSH is blocked for it. Shows the data disk mount, the database file and the running containers.",
+  "cmd": "az vm run-command invoke -g $RG -n $VM --command-id RunShellScript --scripts \"df -h /mnt/appdata; ls -l /mnt/appdata; docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'\" --query \"value[0].message\" -o tsv",
+  "expected": "the 4 GB data disk (/dev/sdX) mounted on /mnt/appdata, notes.db, containers caddy + cloudnotes Up.",
+  "output": "Enable succeeded: \n[stdout]\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/sda        3.9G   36K  3.7G   1% /mnt/appdata\ntotal 28\ndrwx------ 2 root      root      16384 Dec 18 20:03 lost+found\n-rw-r--r-- 1 azureuser azureuser 12288 Dec 18 20:59 notes.db\ncloudnotes  cloudnotes:1.0  Up 20 minutes  5000/tcp\ncaddy  caddy:2-alpine  Up 28 minutes  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp\n\n[stderr]",
+  "local": true
+ },
+ {
+  "id": "8",
+  "section": "Compute & app",
+  "title": "(Optional) add a note and read it back",
+  "why": "Writes a note through the web app (stored on the managed disk) and shows the new count. This changes app data only.",
+  "cmd": "curl -s -o /dev/null -w \"POST -> HTTP %{http_code}\\n\" -X POST --data-urlencode \"text=Hello from Cloud Shell\" https://$APP/ ; curl -s https://$APP/health",
+  "expected": "POST -> HTTP 302, then the note count goes up by 1.",
+  "output": "",
+  "local": false
+ },
+ {
+  "id": "9",
+  "section": "Networking & security",
+  "title": "Subnets of the VNet",
+  "why": "Shows the public and the private subnet, their address ranges and their NSGs.",
+  "cmd": "az network vnet subnet list -g $RG --vnet-name vnet-cloudnotes --query \"[].{Subnet:name, Prefix:addressPrefix, NSG:networkSecurityGroup.id, DefaultOutbound:defaultOutboundAccess}\" -o table",
+  "expected": "snet-public 10.10.1.0/24 (nsg-public), snet-private 10.10.2.0/24 (nsg-private).",
+  "output": "Subnet        Prefix        NSG                                                                                                                                                     DefaultOutbound\n------------  ------------  ------------------------------------------------------------------------------------------------------------------------------------------------------  -----------------\nsnet-public   10.10.1.0/24  /subscriptions/6bb65a64-cb31-4406-b2ed-33c337b962a5/resourceGroups/rg-cse363-azure-bonus/providers/Microsoft.Network/networkSecurityGroups/nsg-public   False\nsnet-private  10.10.2.0/24  /subscriptions/6bb65a64-cb31-4406-b2ed-33c337b962a5/resourceGroups/rg-cse363-azure-bonus/providers/Microsoft.Network/networkSecurityGroups/nsg-private  False",
+  "local": true
+ },
+ {
+  "id": "10",
+  "section": "Networking & security",
+  "title": "Inbound rules of nsg-public",
+  "why": "HTTP 80 and HTTPS 443 open to the Internet, SSH 22 only from the admin IP, everything else denied.",
+  "cmd": "az network nsg rule list -g $RG --nsg-name nsg-public --query \"sort_by([], &priority)[].{Priority:priority, Name:name, Port:destinationPortRange, Source:sourceAddressPrefix, Access:access}\" -o table",
+  "expected": "100 HTTP, 105 HTTPS, 110 SSH-AdminIP, 4000 Deny.",
+  "output": "Priority    Name                     Port    Source             Access\n----------  -----------------------  ------  -----------------  --------\n100         Allow-HTTP-Internet      80      Internet           Allow\n105         Allow-HTTPS-Internet     443     Internet           Allow\n110         Allow-SSH-AdminIP        22      102.41.128.224/32  Allow\n4000        Deny-All-Other-Internet  *       Internet           Deny",
+  "local": true
+ },
+ {
+  "id": "11",
+  "section": "Networking & security",
+  "title": "Inbound rules of nsg-private",
+  "why": "The private subnet only accepts database/cache ports from the web subnet and denies the Internet.",
+  "cmd": "az network nsg rule list -g $RG --nsg-name nsg-private --query \"sort_by([], &priority)[].{Priority:priority, Name:name, Ports:join(',', destinationPortRanges), Source:sourceAddressPrefix, Access:access}\" -o table",
+  "expected": "100 Allow 5432,6379 from 10.10.1.0/24, 4000 Deny Internet.",
+  "output": "Priority    Name                      Ports      Source        Access\n----------  ------------------------  ---------  ------------  --------\n100         Allow-From-Public-Subnet  5432,6379  10.10.1.0/24  Allow\n4000        Deny-Internet-Inbound                Internet      Deny",
+  "local": true
+ },
+ {
+  "id": "12",
+  "section": "Networking & security",
+  "title": "IP flow verify (firewall unit test)",
+  "why": "Network Watcher simulates packets and says which NSG rule allows or denies them: SSH from a random IP vs from the admin IP, and HTTPS.",
+  "cmd": "for SRC in 8.8.8.8 102.41.128.224; do for P in 22 443; do echo \"== from $SRC to port $P\"; az network watcher test-ip-flow -g $RG --vm $VM --direction Inbound --protocol TCP --local 10.10.1.4:$P --remote $SRC:50000 -o table; done; done",
+  "expected": "8.8.8.8:22 Deny, 8.8.8.8:443 Allow, admin IP:22 Allow, admin IP:443 Allow.",
+  "output": "== from 8.8.8.8 to port 22\nAccess    RuleName\n--------  -------------------------------------\nDeny      securityRules/Deny-All-Other-Internet\n== from 8.8.8.8 to port 443\nAccess    RuleName\n--------  ----------------------------------\nAllow     securityRules/Allow-HTTPS-Internet\n== from 102.41.128.224 to port 22\nAccess    RuleName\n--------  -------------------------------\nAllow     securityRules/Allow-SSH-AdminIP\n== from 102.41.128.224 to port 443\nAccess    RuleName\n--------  ----------------------------------\nAllow     securityRules/Allow-HTTPS-Internet",
+  "local": true
+ },
+ {
+  "id": "13",
+  "section": "Networking & security",
+  "title": "Live port test from Cloud Shell",
+  "why": "Cloud Shell has its own public IP (not the admin IP), so a real connection to port 22 must be blocked while 80/443 are open and 5000 is closed.",
+  "cmd": "echo \"my public IP: $(curl -s https://api.ipify.org)\"; for P in 22 80 443 5000; do timeout 6 bash -c \"</dev/tcp/$APP/$P\" 2>/dev/null && echo \"port $P -> OPEN\" || echo \"port $P -> BLOCKED (timeout)\"; done",
+  "expected": "From Cloud Shell: 22 BLOCKED, 80 OPEN, 443 OPEN, 5000 BLOCKED.",
+  "output": "my public IP: 135.220.92.108\nport 22 -> BLOCKED (timeout)\nport 80 -> OPEN\nport 443 -> OPEN\nport 5000 -> BLOCKED (timeout)",
+  "local": false,
+  "where": "run in Azure Cloud Shell"
+ },
+ {
+  "id": "14",
+  "section": "Storage",
+  "title": "Managed disks and the snapshot",
+  "why": "The OS disk, the 4 GiB data disk with the app data and the incremental snapshot used for recovery.",
+  "cmd": "az disk list -g $RG --query \"[].{Disk:name, SizeGB:diskSizeGB, Sku:sku.name, State:diskState}\" -o table; az snapshot list -g $RG --query \"[].{Snapshot:name, Source:creationData.sourceResourceId, Incremental:incremental}\" -o table",
+  "expected": "osdisk-cloudnotes 30 GB, disk-appdata 4 GB (Attached), snap-appdata-1 incremental.",
+  "output": "Disk               SizeGB    Sku              State\n-----------------  --------  ---------------  --------\ndisk-appdata       4         StandardSSD_LRS  Attached\nosdisk-cloudnotes  30        StandardSSD_LRS  Attached\nSnapshot        Source                                                                                                                                   Incremental\n--------------  ---------------------------------------------------------------------------------------------------------------------------------------  -------------\nsnap-appdata-1  /subscriptions/6bb65a64-cb31-4406-b2ed-33c337b962a5/resourceGroups/rg-cse363-azure-bonus/providers/Microsoft.Compute/disks/disk-appdata  True",
+  "local": true
+ },
+ {
+  "id": "15",
+  "section": "Storage",
+  "title": "Storage account security settings",
+  "why": "HTTPS only, TLS 1.2 minimum, anonymous blob access OFF and account keys OFF (only Entra ID / SAS).",
+  "cmd": "az storage account show -g $RG -n $SA --query \"{Sku:sku.name, HttpsOnly:enableHttpsTrafficOnly, MinTLS:minimumTlsVersion, PublicBlobAccess:allowBlobPublicAccess, SharedKeyAccess:allowSharedKeyAccess}\" -o table",
+  "expected": "Standard_LRS, True, TLS1_2, False, False.",
+  "output": "Sku           HttpsOnly    MinTLS    PublicBlobAccess    SharedKeyAccess\n------------  -----------  --------  ------------------  -----------------\nStandard_LRS  True         TLS1_2    False               False",
+  "local": true
+ },
+ {
+  "id": "16",
+  "section": "Storage",
+  "title": "List the blobs (Entra ID login, no keys)",
+  "why": "--auth-mode login uses your Azure AD token (Storage Blob Data Contributor role) instead of storage keys.",
+  "cmd": "az storage blob list --account-name $SA -c $CONT --auth-mode login --query \"[].{Blob:name, Bytes:properties.contentLength, Tier:properties.blobTier}\" -o table",
+  "expected": "docker-compose.yml and hello.txt.",
+  "output": "Blob                Bytes    Tier\n------------------  -------  ------\ndocker-compose.yml  386      Hot\nhello.txt           155      Hot",
+  "local": true
+ },
+ {
+  "id": "17",
+  "section": "Storage",
+  "title": "Download WITHOUT a SAS token",
+  "why": "Anonymous access is disabled, so a plain URL is refused.",
+  "cmd": "curl -s -w \"\\nHTTP %{http_code}\\n\" https://$SA.blob.core.windows.net/$CONT/hello.txt",
+  "expected": "PublicAccessNotPermitted, HTTP 409.",
+  "output": "﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>PublicAccessNotPermitted</Code><Message>Public access is not permitted on this storage account.\nRequestId:5e35a6fa-501e-000c-6f3b-8f73f2000000\nTime:2026-12-18T22:06:10.9961293Z</Message></Error>\nHTTP 409",
+  "local": true
+ },
+ {
+  "id": "18",
+  "section": "Storage",
+  "title": "Create a read-only SAS and use it (valid and tampered)",
+  "why": "Generates a user-delegation SAS (read only, one blob, HTTPS, 30 minutes) and downloads the file with it; then changes sp=r to sp=rw to show the signature check fails. The secret part of the URL is hidden on screen.",
+  "cmd": "SAS=$(az storage blob generate-sas --account-name $SA -c $CONT -n hello.txt --permissions r --expiry $(date -u -d \"+30 min\" +%Y-%m-%dT%H:%MZ) --auth-mode login --as-user --https-only --full-uri -o tsv); echo \"SAS: ${SAS%%sig=*}sig=***\"; echo \"== with SAS:\"; curl -s -w \"\\nHTTP %{http_code}\\n\" \"$SAS\"; echo \"== tampered sp=r -> sp=rw:\"; curl -s -o /dev/null -w \"HTTP %{http_code}\\n\" \"${SAS/sp=r&/sp=rw&}\"",
+  "expected": "With SAS: file content + HTTP 200; tampered: HTTP 403.",
+  "output": "SAS: https://stcloudnoteszes25.blob.core.windows.net/appfiles/hello.txt?se=2026-12-18T22%3A36Z&sp=r&spr=https&sv=2026-04-06&sr=b&skoid=e81cb1cb-fe2f-4b09-a592-81b6c9f3c3c9&sktid=37a02594-22f7-411c-9ab1-5bb5e8a6aaed&skt=2026-12-18T22%3A06%3A12Z&ske=2026-12-18T22%3A36%3A00Z&sks=b&skv=2026-04-06&sig=***\n== with SAS:\n﻿Hello from Azure Blob Storage!\nUploaded with az storage blob upload --auth-mode login (Entra ID, no keys).\nCSE363 - Azure bonus - 2026-12-18 22:06:26Z\n\nHTTP 200\n== tampered sp=r -> sp=rw:\nHTTP 403",
+  "local": true
+ },
+ {
+  "id": "19",
+  "section": "Identity (RBAC)",
+  "title": "VM managed identity",
+  "why": "The VM has a system-assigned managed identity (its own Entra ID service principal, no passwords).",
+  "cmd": "az vm identity show -g $RG -n $VM --query \"{Type:type, PrincipalId:principalId}\" -o table",
+  "expected": "SystemAssigned + principal id.",
+  "output": "Type            PrincipalId\n--------------  ------------------------------------\nSystemAssigned  c1cc61ac-143a-4fb3-b95b-8815f0a0885b",
+  "local": true
+ },
+ {
+  "id": "20",
+  "section": "Identity (RBAC)",
+  "title": "Role assignments on the container",
+  "why": "Who can access the blob data and at which scope: the VM identity only Reader on this one container, your user Contributor on the account.",
+  "cmd": "SA_ID=$(az storage account show -g $RG -n $SA --query id -o tsv); az role assignment list --scope $SA_ID/blobServices/default/containers/$CONT --include-inherited --query \"[?contains(scope,'$SA')].{Principal:principalName, Type:principalType, Role:roleDefinitionName, ContainerScope:contains(scope,'containers/$CONT')}\" -o table",
+  "expected": "User: Storage Blob Data Contributor (False); ServicePrincipal: Storage Blob Data Reader (True).",
+  "output": "Principal                             Type              Role                           ContainerScope\n------------------------------------  ----------------  -----------------------------  ----------------\nmohamed.abdelhaleem.2024@Aiu.edu.eg   User              Storage Blob Data Contributor  False\n7321c267-2722-4e61-88f7-4ef010cc9768  ServicePrincipal  Storage Blob Data Reader       True",
+  "local": true
+ },
+ {
+  "id": "21",
+  "section": "Identity (RBAC)",
+  "title": "What the Reader role is allowed to do",
+  "why": "The role only contains blob read data actions - no write, no delete.",
+  "cmd": "az role definition list --name \"Storage Blob Data Reader\" --query \"[0].{Role:roleName, DataActions:permissions[0].dataActions}\" -o json",
+  "expected": ".../containers/blobs/read only.",
+  "output": "{\n  \"DataActions\": [\n    \"Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read\"\n  ],\n  \"Role\": \"Storage Blob Data Reader\"\n}",
+  "local": true
+ },
+ {
+  "id": "22",
+  "section": "Identity (RBAC)",
+  "title": "Least-privilege test from inside the VM",
+  "why": "Runs mi-test.sh on the VM (via Run Command): it gets a token for the managed identity from IMDS and tries READ, WRITE and DELETE on the container.",
+  "cmd": "az vm run-command invoke -g $RG -n $VM --command-id RunShellScript --scripts \"bash /home/azureuser/mi-test.sh $SA $CONT\" --query \"value[0].message\" -o tsv",
+  "expected": "READ 200, WRITE 403, DELETE 403 (AuthorizationPermissionMismatch).",
+  "output": "Enable succeeded: \n[stdout]\ntoken received: 2079 characters\nREAD  : list blobs in appfiles  -> HTTP 200\nWRITE : upload hack.txt       -> HTTP 403\n<Code>AuthorizationPermissionMismatch</Code>\nDELETE: delete hello.txt      -> HTTP 403\n<Code>AuthorizationPermissionMismatch</Code>\n\n[stderr]",
+  "local": true
+ },
+ {
+  "id": "23",
+  "section": "Cost",
+  "title": "Budget of the resource group",
+  "why": "Reads the 15 USD monthly budget created with the Cost Management API.",
+  "cmd": "az rest --method get --url \"https://management.azure.com/subscriptions/$(az account show --query id -o tsv)/resourceGroups/$RG/providers/Microsoft.Consumption/budgets/budget-cse363-bonus?api-version=2023-05-01\" --query \"{Name:name, Amount:properties.amount, TimeGrain:properties.timeGrain, CurrentSpend:properties.currentSpend.amount}\" -o table",
+  "expected": "budget-cse363-bonus, 15, Monthly.",
+  "output": "Name                 Amount    TimeGrain    CurrentSpend\n-------------------  --------  -----------  --------------\nbudget-cse363-bonus  15.0      Monthly      0.0",
+  "local": true
+ }
+]

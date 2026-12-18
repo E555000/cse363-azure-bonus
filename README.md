@@ -1,4 +1,4 @@
-﻿# CSE363 – Azure Bonus (5 Marks)
+# CSE363 – Azure Bonus (5 Marks)
 
 **Mohamed Hany (23100836) & Malak Ibrahim (23101487)**
 
@@ -9,6 +9,8 @@ Live app: https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloud
 | `Azure_Bonus_Technical_Report.pdf` | Technical report (cover + 6 pages + screenshot appendix): implementation, AWS vs Azure comparison, cost, problems |
 | `Azure_Bonus_Presentation.pdf` | 16-slide presentation for the demo / discussion |
 | `Azure_Bonus_CLI_Commands.pdf` | All 77 commands in execution order: what each does, the command, its real output |
+| `Azure_Bonus_CloudShell_Tests.pdf` | 23 copy-paste tests for Azure Cloud Shell (what each proves, expected and real output) |
+| `scripts/cloudshell-tests.sh` | The same Cloud Shell tests as a plain script (best for copy-paste) |
 | `diagram/` | Architecture diagram (SVG + PNG) |
 | `screenshots/` | Portal & browser screenshots (A = networking, B = compute/app, C = disk/snapshot, D = blob/SAS, E = RBAC, F = cost) |
 | `screenshots/cli/` | One terminal screenshot per command step (77) |
