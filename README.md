@@ -8,10 +8,10 @@ Live app: https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloud
 |---|---|
 | `Azure_Bonus_Technical_Report.pdf` | Technical report (cover + 6 pages + screenshot appendix): implementation, AWS vs Azure comparison, cost, problems |
 | `Azure_Bonus_Presentation.pdf` | 16-slide presentation for the demo / discussion |
-| `Azure_Bonus_CLI_Commands.pdf` | All 75 commands in execution order: what each does, the command, its real output |
+| `Azure_Bonus_CLI_Commands.pdf` | All 77 commands in execution order: what each does, the command, its real output |
 | `diagram/` | Architecture diagram (SVG + PNG) |
 | `screenshots/` | Portal & browser screenshots (A = networking, B = compute/app, C = disk/snapshot, D = blob/SAS, E = RBAC, F = cost) |
-| `screenshots/cli/` | One terminal screenshot per command step (75) |
+| `screenshots/cli/` | One terminal screenshot per command step (77) |
 | `test screens/` | Live tests run in Azure Cloud Shell (resources, app health, NSG, SAS, RBAC) |
 | `app/` | Source code: Flask app, templates, Dockerfile, docker-compose.yml (Flask + Caddy), Caddyfile, requirements.txt |
 | `scripts/all-commands.ps1` | Every command in order (re-runnable reference) |

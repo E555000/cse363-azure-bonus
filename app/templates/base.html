@@ -24,7 +24,19 @@
     .muted { color:var(--muted); font-size:13px; }
     .ok { color:#107c10; font-weight:600; }
     .err { color:#a4262c; }
-    code { background:#f3f2f1; padding:1px 5px; border-radius:3px; font-size:12.5px; }
+    code { background:#f3f2f1; padding:1px 5px; border-radius:3px; font-size:12.5px; word-break:break-all; }
+    /* phones and small tablets: one column, full-width header */
+    @media (max-width: 760px) {
+      header { flex-wrap:wrap; gap:8px 16px; padding:14px 16px; }
+      header h1 { font-size:20px; }
+      header nav a { margin-right:14px; }
+      main { grid-template-columns:1fr; margin:16px auto; padding:0 12px; gap:16px; }
+      .card { padding:16px; }
+      table { font-size:13px; }
+      td.muted { white-space:normal; }
+      button { width:100%; padding:11px; font-size:15px; }
+      button.link { width:auto; padding:0; }
+    }
   </style>
 </head>
 <body>

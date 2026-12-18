@@ -226,3 +226,9 @@ curl -s -o NUL -w 'https -> HTTP %{http_code}, TLS verify=%{ssl_verify_result} (
 
 # [75] step 2.13 - Compute: Show the TLS certificate
 openssl-like check (PowerShell SslStream): connect to cloudnotes-zes25.denmarkeast.cloudapp.azure.com:443 and print certificate subject, issuer, validity and TLS version
+
+# [76] step 2.14 - Compute: Upload the mobile-friendly template
+scp -i ~/.ssh/cloudnotes_azure app/templates/base.html azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com:~/app/templates/
+
+# [77] step 2.15 - Compute: Rebuild and restart only the web container
+ssh -i ~/.ssh/cloudnotes_azure azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com 'cd ~/app && sudo docker compose up -d --build web && sudo docker ps'
