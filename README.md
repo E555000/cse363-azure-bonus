@@ -1,0 +1,27 @@
+# CSE363 – Azure Bonus (5 Marks)
+
+Live app: http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloudnotes`, resource group `rg-cse363-azure-bonus`, Denmark East)
+
+| File / folder | What it is |
+|---|---|
+| `Azure_Bonus_Technical_Report.pdf` | Technical report (cover + 6 pages + screenshot appendix): implementation, AWS vs Azure comparison, cost, problems |
+| `Azure_Bonus_Presentation.pdf` | 16-slide presentation for the demo / discussion |
+| `Azure_Bonus_CLI_Commands.pdf` | All 70 commands in execution order: what each does, the command, its real output |
+| `diagram/` | Architecture diagram (SVG + PNG) |
+| `screenshots/` | Portal & browser screenshots (A = networking, B = compute/app, C = disk/snapshot, D = blob/SAS, E = RBAC, F = cost) |
+| `screenshots/cli/` | One terminal screenshot per command step (70) |
+| `app/` | Source code: Flask app, templates, Dockerfile, docker-compose.yml, requirements.txt |
+| `scripts/all-commands.ps1` | Every command in order (re-runnable reference) |
+| `scripts/vm-setup.sh` | Runs on the VM: formats/mounts the data disk, installs Docker |
+| `scripts/mi-test.sh` | Runs on the VM: managed-identity least-privilege test (read 200 / write 403 / delete 403) |
+| `scripts/cleanup.ps1` | **Run after recording the demo video** – deletes everything (stops all charges) |
+| `logs/commands.jsonl` | Raw log of every executed command with timestamp and output |
+| `docs/src/` | HTML sources of the three PDFs (editable) |
+
+SSH into the VM (only works from the admin IP allowed in the NSG):
+
+```
+ssh -i ~/.ssh/cloudnotes_azure azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com
+```
+
+Estimated cost while everything is running: ~0.48 USD/day (~14.3 USD/month). Delete with `scripts/cleanup.ps1` when done.

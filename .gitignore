@@ -1,0 +1,14 @@
+# generated JPEG copies used only to build the PDFs (originals are in screenshots/)
+docs/src/img/
+
+# never commit private keys or secrets
+*.pem
+*.key
+cloudnotes_azure
+.env
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
