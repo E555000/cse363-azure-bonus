@@ -7,6 +7,7 @@ Live app: https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com  (VM `vm-cloud
 | File / folder | What it is |
 |---|---|
 | [`demo/Azure_Bonus_Demo.mp4`](demo/Azure_Bonus_Demo.mp4) | Demo video (6:57): the live app and the implemented services, tested from Azure Cloud Shell |
+| [`demo/`](demo/) | The video plus screenshots of the data recovery (before, data lost, recovered) |
 | `Azure_Bonus_Technical_Report.pdf` | Technical report (cover + 6 pages + screenshot appendix): implementation, AWS vs Azure comparison, cost, problems |
 | `Azure_Bonus_Presentation.pdf` | 16-slide presentation for the demo / discussion |
 | `Azure_Bonus_CLI_Commands.pdf` | All 77 commands in execution order: what each does, the command and its output (preparation steps are summarised and marked) |
