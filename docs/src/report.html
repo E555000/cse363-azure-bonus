@@ -10,6 +10,7 @@ ul { margin: 3pt 0 6pt 0; padding-left: 16pt; } li { margin: 1.5pt 0; }
 table { border-collapse: collapse; width: 100%; margin: 5pt 0 8pt; font-size: 9pt; page-break-inside: avoid; }
 th { background: #0078d4; color: #fff; text-align: left; padding: 4pt 5pt; font-weight: 600; }
 td { border-bottom: 1px solid #d6dbe0; padding: 3.5pt 5pt; vertical-align: top; }
+tr { page-break-inside: avoid; }
 tr:nth-child(even) td { background: #f5f8fb; }
 code, .mono { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 8.6pt; background: #f0f2f5; padding: 0 2pt; border-radius: 2pt; }
 pre { font-family: Consolas, monospace; font-size: 8pt; background: #0f1419; color: #e6e6e6; padding: 6pt 8pt; border-radius: 4pt; white-space: pre-wrap; word-break: break-all; margin: 3pt 0 6pt; }
@@ -50,7 +51,7 @@ h2 { font-size: 13pt; margin: 10pt 0 4pt; } h3 { font-size: 10.5pt; margin: 7pt 
 </section>
 
 <h2 class="pb">1. Introduction and objectives</h2>
-<p>The goal of this bonus is to show that the cloud concepts studied on AWS (EC2, VPC, Security Groups, EBS, S3, IAM)
+<p>The goal of this bonus is to show that the cloud concepts studied on AWS (our labs covered EC2, EBS and Docker)
 can be transferred to a second provider. A small but complete web application, <b>CloudNotes</b> (Python Flask +
 Gunicorn, packaged with Docker), was deployed on an Azure Linux virtual machine. Around it, every area of the
 assignment was implemented and <b>verified with tests</b>, not only configured:</p>
@@ -60,7 +61,7 @@ assignment was implemented and <b>verified with tests</b>, not only configured:<
 <tr><td>2. Networking &amp; security</td><td>VNet with public + private subnets, two subnet-level NSGs, SSH limited to one /32, IP-flow tests</td><td>Fig. A01-A06, steps 1.x</td></tr>
 <tr><td>3. Storage &amp; persistence</td><td>Managed data disk for app data, reboot test, incremental snapshot, simulated loss + recovery; Storage Account + private Blob container + SAS</td><td>Fig. C01-C06, D01-D06, steps 3.x</td></tr>
 <tr><td>4. IAM &amp; Azure CLI</td><td>Managed identity with container-scoped read-only role, data role for the admin; 47 az commands over 14 command groups</td><td>Fig. E01-E03, steps 4.x</td></tr>
-<tr><td>5. Comparison</td><td>AWS vs Azure in six areas based on what was observed while building</td><td>Section 7</td></tr>
+<tr><td>5. Comparison</td><td>AWS vs Azure in six areas: our EC2, EBS and Docker labs against this implementation</td><td>Section 7</td></tr>
 </table>
 <p>The 77 commands were run from PowerShell on the laptop and are listed in order in <i>Azure_Bonus_CLI_Commands.pdf</i> with
 their logged output (the few preparation steps that were summarised afterwards are marked). The finished deployment was then tested from Azure Cloud
@@ -211,27 +212,35 @@ an attacker could not modify or delete stored files. The app itself contains no 
 <tr><td class="mono">az rest --method put .../budgets/...</td><td>Cost: creates the budget through the REST API.</td></tr>
 </table>
 
-<h2>7. AWS vs Azure comparison (based on this implementation)</h2>
-<table>
-<tr><th style="width:15%">Area</th><th style="width:28%">AWS</th><th style="width:28%">Azure (this bonus)</th><th>Technical observation from the implementation</th></tr>
-<tr><td><b>Compute &amp; virtualization</b></td><td>EC2 instance types, AMIs, key pairs, user data, instance metadata at 169.254.169.254 (IMDSv2 token).</td>
-<td>VM sizes, Marketplace image URNs/aliases (<span class="mono">Ubuntu2404</span>), SSH key values, IMDS at the same IP but needs header <span class="mono">Metadata: true</span>.</td>
-<td>Size availability depends on the <i>subscription</i>, not just the region: <span class="mono">az vm list-skus</span> showed restrictions, forcing Denmark East. <span class="mono">az vm create</span> builds NIC, IP, NSG and disk implicitly unless told otherwise (I passed <span class="mono">--nsg ""</span>). The portal warned about B1s retirement in 2028.</td></tr>
-<tr><td><b>Networking &amp; security</b></td><td>VPC, AZ-scoped subnets, IGW + route tables define "public"; SGs (allow only, stateful) and NACLs (stateless).</td>
-<td>VNet, region-wide subnets, no IGW; NSG with allow+deny and priorities on subnet or NIC; service tags.</td>
-<td>Azure shows default rules (AllowVnetInBound, DenyAllInBound) explicitly and computes "effective rules" per NIC. New subnets were created with <span class="mono">defaultOutboundAccess=false</span>; the VM still had outbound access through its public IP. IP flow verify gave a deterministic allow/deny answer.</td></tr>
-<tr><td><b>Storage services</b></td><td>EBS volumes (per-GB pricing) and snapshots stored in S3; S3 buckets, Block Public Access, presigned URLs (signed with IAM credentials).</td>
-<td>Managed Disks (fixed tiers E1/E4, priced per tier) and incremental snapshots; Storage Account &rarr; container &rarr; blob; SAS tokens.</td>
-<td>Two-level namespace (account + container) vs a single S3 bucket. Restore works the same way (new volume from snapshot). A user-delegation SAS is the closest match to a presigned URL; account-key SAS has no AWS equivalent and was disabled for security. With public access off, Azure returns 409 PublicAccessNotPermitted instead of S3's 403.</td></tr>
-<tr><td><b>Identity &amp; access</b></td><td>IAM users/roles, JSON policies attached to identities or resources; EC2 instance profile for apps.</td>
-<td>Entra ID identities + RBAC role definitions assigned at a scope (MG &gt; subscription &gt; RG &gt; resource &gt; container); managed identity for apps.</td>
-<td>Separation of management plane and data plane: being Owner did not allow blob uploads once keys were disabled; a data role was required. Scope narrowing to a single container is simple. Both instance profile and managed identity remove secrets from code.</td></tr>
-<tr><td><b>Pricing &amp; resource mgmt</b></td><td>Per-second billing, free tier, Budgets, Cost Explorer; resources grouped by tags/stacks.</td>
-<td>Per-second VM billing, 100 USD student credit (no card), Budgets and Cost analysis; resource groups.</td>
-<td>A resource group makes cleanup one command. Public IPv4 now costs about 0.005 USD/h on both clouds. Cost data was empty on the first evening and showed 0.82 USD two days later (Fig. F02). The new Denmark East region had no prices in the public Retail Prices API yet. Auto-shutdown (DevTestLab schedule) is not available in Denmark East.</td></tr>
-<tr><td><b>Ease of deployment &amp; admin</b></td><td>Console wizards, AWS CLI with JSON output, CloudFormation.</td>
-<td>Portal blades, Azure CLI with consistent <span class="mono">az &lt;group&gt; &lt;verb&gt;</span> commands, JMESPath <span class="mono">--query</span>, table output, Bicep/ARM.</td>
-<td>The CLI felt more task-oriented (one command for a VM with identity). Friction points were platform-specific: unregistered resource providers (SubscriptionNotFound), an outdated API in <span class="mono">az consumption budget create</span> (solved with <span class="mono">az rest</span>), and university policy limits on regions.</td></tr>
+<h2>7. AWS vs Azure comparison (based on our AWS labs and this implementation)</h2>
+<p>The AWS side comes from our course work: <b>Lab 1</b> (EC2 web server), <b>Lab 2</b> (EBS volume and snapshot), <b>Lab 3</b> (Docker) and
+<b>Assignment 2</b> (Hyper-V and KVM). Topics these labs did not include are marked <i>docs</i> and come from AWS documentation.</p>
+<table style="page-break-inside:auto">
+<tr><th style="width:12%">Area</th><th style="width:29%">AWS (what we did)</th><th style="width:27%">Azure (this bonus)</th><th>Technical observation</th></tr>
+<tr><td><b>Compute &amp; virtualization</b></td>
+<td>Lab 1: t3.micro (2 vCPU, 1 GiB), Amazon Linux 2023, key pair, us-east-1a. User data installed Apache at first boot. Stopped the instance to change its type, then enabled stop protection. Lab 3: one Nginx container, port 8080 &rarr; 80, on localhost.</td>
+<td>Standard_B1s (1 vCPU, 1 GiB), Ubuntu 24.04, Ed25519 key. Docker installed by a script over SSH. Flask and Caddy run with Docker Compose and are public over HTTPS.</td>
+<td>Same memory, but t3.micro has twice the vCPUs. In Lab 1 the type was chosen from a list in the launch page; in Azure a usable size first had to be found per region with <span class="mono">az vm list-skus</span>. The AWS console showed hypervisor <i>nitro</i> for t3 and <i>xen</i> for t2; Azure runs on Hyper-V (Assignment 2).</td></tr>
+<tr><td><b>Networking &amp; security</b></td>
+<td>Lab 1: used a ready-made Lab VPC (10.0.0.0/16) and PublicSubnet1 (10.0.1.0/28). Created a security group with no inbound rule, then added HTTP 80 from 0.0.0.0/0 so the page could open. A Bastion Host was already in the VPC.</td>
+<td>Built the VNet, both subnets and the NSGs ourselves. Rules have priorities and can deny; SSH is limited to one /32.</td>
+<td>Both clouds block inbound traffic until a rule allows it. The security group had only allow rules attached to the instance; the NSG has allow and deny rules attached to the subnet. The AWS subnet belonged to one Availability Zone, while the Azure subnet covers the region.</td></tr>
+<tr><td><b>Storage services</b></td>
+<td>Lab 2: 1 GiB gp2 volume, ext3, mounted at /mnt/data-store. Took a snapshot, deleted file.txt, created a volume from the snapshot and found the file on it. S3 and presigned URLs: <i>docs</i>.</td>
+<td>4 GiB Standard SSD disk, ext4. Took a snapshot, deleted notes.db, created a disk from the snapshot and copied the file back. Blob container with SAS.</td>
+<td>The recovery steps are the same on both. The EBS volume had to be in the instance's Availability Zone; the Azure disk only needed the same region. In Lab 2 <span class="mono">/etc/fstab</span> used the device name /dev/sdb; in Azure the UUID was used, and the disk name did change later from /dev/sdc to /dev/sda without breaking the mount.</td></tr>
+<tr><td><b>Identity &amp; access</b></td>
+<td>The labs used a prepared lab account, so we did not create IAM users, roles or policies. IAM roles and instance profiles: <i>docs</i>.</td>
+<td>Entra ID + RBAC. The VM has a managed identity with Storage Blob Data Reader on one container.</td>
+<td>A managed identity does the job of an EC2 instance profile: the app holds no keys. With account keys disabled, the Owner role is not enough to read or write blobs; a separate data role is needed.</td></tr>
+<tr><td><b>Pricing &amp; resource mgmt</b></td>
+<td>Lab 1 console: t3.micro Linux 0.0104 USD/h, free-tier eligible, and a note that a public IPv4 address is charged outside the free tier. The lab environment showed us no bill.</td>
+<td>B1s about 0.0108 USD/h (Sweden Central price), public IP 0.005 USD/h. Real cost visible: 0.82 USD after two days.</td>
+<td>The hourly VM prices are almost equal. In the labs resources were tagged and stopped one by one; in Azure one resource group holds everything and is deleted with one command. The Azure budget and cost analysis showed the cost per resource.</td></tr>
+<tr><td><b>Ease of deployment &amp; admin</b></td>
+<td>All lab steps were done in the AWS console, and the volume was mounted from a browser terminal. Checked the system log and instance screenshot in Instance diagnostics.</td>
+<td>Almost everything done with the Azure CLI; the portal was used to check. Run Command works inside the VM without SSH.</td>
+<td>The console launch page shows every option in one place. The CLI needed more preparation (provider registration, a region policy, an outdated budget command), but every step can be repeated and documented.</td></tr>
 </table>
 
 <h2>8. Cost and resource management</h2>
@@ -260,7 +269,7 @@ Windows; this Linux VM was billed.</p>
 </table>
 
 <h2>10. Conclusion</h2>
-<p>Every AWS concept from the course had a direct Azure counterpart: EC2 &rarr; Virtual Machines, VPC &rarr; VNet, Security Groups/NACLs &rarr; NSGs,
+<p>The AWS concepts have direct Azure counterparts: EC2 &rarr; Virtual Machines, VPC &rarr; VNet, Security Groups/NACLs &rarr; NSGs,
 EBS &rarr; Managed Disks, S3 &rarr; Blob Storage, presigned URLs &rarr; SAS, IAM roles &rarr; managed identities + RBAC. The differences are in the details:
 how "public" is defined in a network, the explicit deny rules, the account/container storage model, the management/data-plane split in RBAC,
 and subscription-level restrictions (policies, SKU availability, resource providers). The application is running, its data survived a reboot and was recovered from a snapshot, and one command removes everything.</p>

@@ -30,7 +30,7 @@ pre.cli { font-size: 10.5pt; color: #f9f1a5; line-height: 1.5; }
 <li><b>Networking</b> &mdash; VNet with public + private subnets, NSGs, SSH from one IP only</li>
 <li><b>Storage</b> &mdash; managed data disk, snapshot &amp; recovery, Blob + SAS</li>
 <li><b>IAM &amp; CLI</b> &mdash; managed identity with least privilege, 47 az commands</li>
-<li><b>Research</b> &mdash; AWS vs Azure comparison from real observations</li></ul>
+<li><b>Research</b> &mdash; AWS vs Azure comparison: our AWS labs against this implementation</li></ul>
 <div class="kpis"><div><b>77</b><span>commands</span></div><div><b>10</b><span>Azure resources</span></div><div><b>0.82 USD</b><span>spent of 100 USD credit by 20 Dec</span></div><div><b>~0.48 USD</b><span>per day if left running</span></div></div></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s full"><div class="tt">Architecture</div><div class="bd"><img src="img/architecture.jpg" style="width:100%;max-height:100%;object-fit:contain"></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">1 &middot; Compute: VM choices</div><div class="bd"><div class="g2"><table>
 <tr><th>Choice</th><th>Why</th></tr>
 <tr><td>Denmark East</td><td>University policy allows 5 regions; only Denmark East returned unrestricted B-series sizes (az vm list-skus)</td></tr>
@@ -81,13 +81,13 @@ az network watcher test-ip-flow ...
 az rest --method put .../budgets/budget-cse363-bonus</pre>
 <ul><li>77 commands, documented with their output</li><li>services: group, network, vm, disk, snapshot, storage, role, ad, provider, rest</li>
 <li>full list with explanations: <i>Azure_Bonus_CLI_Commands.pdf</i></li><li>reproducible: <span class="mono">scripts/all-commands.ps1</span></li></ul></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">5 &middot; AWS vs Azure</div><div class="bd"><table class="cmp">
-<tr><th>Area</th><th>AWS</th><th>Azure</th><th>Observed</th></tr>
-<tr><td>Compute</td><td>EC2, AMI</td><td>VM sizes, image aliases</td><td>size availability per subscription; B1s retiring 2028</td></tr>
-<tr><td>Networking</td><td>VPC, IGW, SG (allow), NACL</td><td>VNet, NSG allow+deny, priorities</td><td>no IGW: "public" = public IP + NSG</td></tr>
-<tr><td>Storage</td><td>EBS, S3, presigned URL</td><td>Managed Disk, account+container, SAS</td><td>user-delegation SAS; 409 when public off</td></tr>
-<tr><td>IAM</td><td>IAM roles, instance profile</td><td>Entra ID + RBAC scopes, managed identity</td><td>Owner &ne; data access (data plane)</td></tr>
-<tr><td>Pricing</td><td>free tier, Budgets</td><td>student credit, Budgets, RG</td><td>public IPv4 0.005 USD/h on both</td></tr>
-<tr><td>Admin</td><td>Console, AWS CLI</td><td>Portal, az CLI, az rest</td><td>provider registration, policy limits</td></tr></table></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">Cost &amp; cleanup</div><div class="bd"><div class="g2"><div><table>
+<tr><th>Area</th><th>AWS (our labs)</th><th>Azure (this bonus)</th><th>Observed</th></tr>
+<tr><td>Compute</td><td>Lab 1: t3.micro, Amazon Linux 2023, user data. Lab 3: Nginx container</td><td>B1s, Ubuntu 24.04, Docker Compose</td><td>same 1 GiB, 2 vs 1 vCPU; Azure sizes depend on region and subscription</td></tr>
+<tr><td>Networking</td><td>Lab 1: ready Lab VPC, security group with HTTP 80</td><td>own VNet, 2 subnets, NSGs</td><td>SG: allow rules on the instance; NSG: allow + deny on the subnet</td></tr>
+<tr><td>Storage</td><td>Lab 2: 1 GiB EBS, snapshot, restored volume</td><td>4 GiB managed disk, snapshot, Blob + SAS</td><td>same recovery steps; UUID in fstab survived a device rename</td></tr>
+<tr><td>IAM</td><td>prepared lab account (IAM not practised)</td><td>managed identity + RBAC</td><td>Owner &ne; blob data access</td></tr>
+<tr><td>Pricing</td><td>t3.micro 0.0104 USD/h</td><td>B1s ~0.0108 USD/h</td><td>resource group: delete everything at once</td></tr>
+<tr><td>Admin</td><td>console wizards</td><td>Azure CLI</td><td>console shows all options on one page; CLI steps are repeatable</td></tr></table></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">Cost &amp; cleanup</div><div class="bd"><div class="g2"><div><table>
 <tr><th>Resource</th><th>USD/month</th></tr><tr><td>B1s VM</td><td>~7.9</td></tr><tr><td>Static public IP</td><td>3.65</td></tr>
 <tr><td>OS disk E4</td><td>2.40</td></tr><tr><td>Data disk E1</td><td>0.30</td></tr><tr><td>Snapshot + blobs</td><td>&lt;0.02</td></tr>
 <tr><td><b>Total</b></td><td><b>~14.3</b></td></tr></table>
