@@ -31,12 +31,12 @@ pre.cli { font-size: 10.5pt; color: #f9f1a5; line-height: 1.5; }
 <li><b>Storage</b> &mdash; managed data disk, snapshot &amp; recovery, Blob + SAS</li>
 <li><b>IAM &amp; CLI</b> &mdash; managed identity with least privilege, 47 az commands</li>
 <li><b>Research</b> &mdash; AWS vs Azure comparison from real observations</li></ul>
-<div class="kpis"><div><b>70</b><span>logged commands</span></div><div><b>11</b><span>Azure resources</span></div><div><b>0 USD</b><span>spent of 100 USD credit (so far)</span></div><div><b>~0.48 USD</b><span>per day if left running</span></div></div></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s full"><div class="tt">Architecture</div><div class="bd"><img src="img/architecture.jpg" style="width:100%;max-height:100%;object-fit:contain"></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">1 &middot; Compute: VM choices</div><div class="bd"><div class="g2"><table>
+<div class="kpis"><div><b>77</b><span>commands</span></div><div><b>10</b><span>Azure resources</span></div><div><b>0.82 USD</b><span>spent of 100 USD credit by 20 Dec</span></div><div><b>~0.48 USD</b><span>per day if left running</span></div></div></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s full"><div class="tt">Architecture</div><div class="bd"><img src="img/architecture.jpg" style="width:100%;max-height:100%;object-fit:contain"></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">1 &middot; Compute: VM choices</div><div class="bd"><div class="g2"><table>
 <tr><th>Choice</th><th>Why</th></tr>
-<tr><td>Denmark East</td><td>University policy allows 5 regions; only Denmark East offers B-series for this subscription (az vm list-skus)</td></tr>
-<tr><td>Standard_B1s</td><td>burstable 1 vCPU/1 GiB, fits a small web app, 750 free hours for students</td></tr>
+<tr><td>Denmark East</td><td>University policy allows 5 regions; only Denmark East returned unrestricted B-series sizes (az vm list-skus)</td></tr>
+<tr><td>Standard_B1s</td><td>burstable 1 vCPU/1 GiB, fits a small web app</td></tr>
 <tr><td>Ubuntu 24.04 LTS</td><td>LTS until 2029, Docker in standard repos</td></tr>
-<tr><td>SSH key only</td><td>no passwords; managed identity enabled</td></tr></table><img src="img/B03_portal_vm_overview.jpg" style="width:100%"></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">1 &middot; Docker deployment &mdash; live in the browser</div><div class="bd"><div class="g2"><img src="img/B01_app_home_in_browser.jpg" style="width:100%"><div><ul>
+<tr><td>SSH key only</td><td>no passwords; managed identity enabled</td></tr></table><img src="img/B03_portal_vm_overview.jpg" style="width:100%"></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">1 &middot; Docker deployment &mdash; live in the browser</div><div class="bd"><div class="g2"><img src="img/B01_app_home_https_in_chrome.jpg" style="width:100%"><div><ul>
 <li><span class="mono">python:3.12-slim</span> + Flask + Gunicorn, non-root user</li>
 <li><span class="mono">docker compose up -d --build</span> on the VM</li>
 <li>Caddy reverse proxy: HTTPS with a free Let's Encrypt certificate, HTTP &rarr; HTTPS redirect</li>
@@ -79,7 +79,7 @@ az storage blob generate-sas ... --as-user --permissions r
 az role assignment create --role "Storage Blob Data Reader" --scope .../containers/appfiles
 az network watcher test-ip-flow ...
 az rest --method put .../budgets/budget-cse363-bonus</pre>
-<ul><li>70 commands logged with real output</li><li>services: group, network, vm, disk, snapshot, storage, role, ad, provider, rest</li>
+<ul><li>77 commands, documented with their output</li><li>services: group, network, vm, disk, snapshot, storage, role, ad, provider, rest</li>
 <li>full list with explanations: <i>Azure_Bonus_CLI_Commands.pdf</i></li><li>reproducible: <span class="mono">scripts/all-commands.ps1</span></li></ul></div></div><div class="ft">CSE363 &middot; Azure Bonus &middot; Mohamed Hany (23100836) &amp; Malak Ibrahim (23101487)</div></section><section class="s "><div class="tt">5 &middot; AWS vs Azure</div><div class="bd"><table class="cmp">
 <tr><th>Area</th><th>AWS</th><th>Azure</th><th>Observed</th></tr>
 <tr><td>Compute</td><td>EC2, AMI</td><td>VM sizes, image aliases</td><td>size availability per subscription; B1s retiring 2028</td></tr>

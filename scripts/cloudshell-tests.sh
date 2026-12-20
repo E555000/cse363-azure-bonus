@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CSE363 Azure bonus - tests to run in Azure Cloud Shell (Bash). Paste the variables first, then any test.
+# CSE363 Azure bonus - tests for Azure Cloud Shell (Bash). Paste the variables first, then any test.
 
 RG=rg-cse363-azure-bonus
 VM=vm-cloudnotes
@@ -98,3 +98,7 @@ az vm run-command invoke -g $RG -n $VM --command-id RunShellScript --scripts "ba
 # ---- Test 23 [Cost] Budget of the resource group
 # Expected: budget-cse363-bonus, 15, Monthly.
 az rest --method get --url "https://management.azure.com/subscriptions/$(az account show --query id -o tsv)/resourceGroups/$RG/providers/Microsoft.Consumption/budgets/budget-cse363-bonus?api-version=2023-05-01" --query "{Name:name, Amount:properties.amount, TimeGrain:properties.timeGrain, CurrentSpend:properties.currentSpend.amount}" -o table
+
+# ---- Test 24 [Account & resources] When was everything created (Activity log)
+# Expected: VNet and NSGs at 19:59, VM at 20:01, disk 20:02, storage 20:05, snapshot 20:11.
+az monitor activity-log list -g $RG --start-time 2026-12-18T19:55:00Z --end-time 2026-12-18T20:30:00Z --max-events 300 --query "sort_by([?status.value=='Succeeded' && contains(operationName.localizedValue,'reate')].{T:eventTimestamp, O:operationName.localizedValue, R:resourceId}, &T)[].[T,O,R]" -o tsv | grep -v -i deployment | awk -F"\t" '{n=split($3,a,"/"); printf "%s  %-48s %s\n", substr($1,1,19), $2, a[n]}'

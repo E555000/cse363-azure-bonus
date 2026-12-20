@@ -2,7 +2,7 @@
 # Run from D:\Azure in PowerShell after 'az login'. Steps marked 'not available' failed for a documented reason.
 
 # [01] step 0.1 - Preparation: Install the Azure CLI on Windows
-winget install -e --id Microsoft.AzureCLI --silent
+winget install -e --id Microsoft.AzureCLI --accept-source-agreements --accept-package-agreements --silent --disable-interactivity
 
 # [02] step 0.7 - Preparation: Build and test the Docker image locally first
 docker build -t cloudnotes:test ./app ; docker run -d --name cn-test -p 5055:5000 cloudnotes:test ; curl http://127.0.0.1:5055/health
@@ -20,7 +20,7 @@ az policy assignment list --query "[].{name:displayName, params:parameters}" -o 
 foreach ($l in 'polandcentral','italynorth','spaincentral','austriaeast','denmarkeast') { az vm list-skus -l $l --resource-type virtualMachines --query "[?starts_with(name,'Standard_B') && length(restrictions)==`0`].name" -o tsv }
 
 # [07] step 0.6 - Preparation: Create an SSH key pair for the VM
-ssh-keygen -t ed25519 -f ~/.ssh/cloudnotes_azure -C cloudnotes-azure
+ssh-keygen -t ed25519 -f ~/.ssh/cloudnotes_azure -N '""' -C cloudnotes-azure -q
 
 # [08] step 1.1 - Setup: Select the subscription
 az account set --subscription 'Azure for Students'
@@ -67,7 +67,7 @@ az network public-ip create -g rg-cse363-azure-bonus -n pip-cloudnotes --locatio
 # [22] step 2.2 - Compute: Create the Ubuntu Linux VM
 az vm create -g rg-cse363-azure-bonus -n vm-cloudnotes --location denmarkeast --image Ubuntu2404 --size Standard_B1s --admin-username azureuser --ssh-key-values D:\Azure\scripts\cloudnotes_azure.pub --authentication-type ssh --vnet-name vnet-cloudnotes --subnet snet-public --public-ip-address pip-cloudnotes --nsg '""' --os-disk-name osdisk-cloudnotes --storage-sku StandardSSD_LRS --os-disk-size-gb 30 --assign-identity '[system]' --tags project=cse363-azure-bonus owner=student env=demo -o table
 
-# [23] step 2.3 - Compute: Enable daily auto-shutdown (cost control)
+# [23] step 2.3 - Compute: Try to enable daily auto-shutdown (cost control)
 #   NOTE: Not available in Denmark East: auto-shutdown is implemented as a Microsoft.DevTestLab/schedules resource, which is not offered in this region. Cost control was done with a budget (step 5.1) and the cleanup script instead.
 # az vm auto-shutdown -g rg-cse363-azure-bonus -n vm-cloudnotes --time 2200 --query '{status:status, time:dailyRecurrence.time, tz:timeZoneId}' -o table
 
@@ -128,8 +128,8 @@ ssh -i ~/.ssh/cloudnotes_azure azureuser@cloudnotes-zes25.denmarkeast.cloudapp.a
 # [42] step 2.8 - Compute: Test the application from the Internet
 curl -s -o NUL -w 'HTTP %{http_code} in %{time_total}s' http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/
 
-# [43] step 2.8b - Compute: Add sample notes through the web application
-curl -X POST --data-urlencode "text=First note saved on the Azure managed disk" http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/   (x3)
+# [43] step 2.8b - Compute: Add sample notes through the web application (3 requests, one shown)
+curl -X POST --data-urlencode "text=First note saved on the Azure managed disk" http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/
 
 # [44] step 2.9 - Compute: Call the /health endpoint
 curl -s http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/health
@@ -225,7 +225,7 @@ ssh -i ~/.ssh/cloudnotes_azure azureuser@cloudnotes-zes25.denmarkeast.cloudapp.a
 curl -s -o NUL -w 'https -> HTTP %{http_code}, TLS verify=%{ssl_verify_result} (0 = valid), %{time_total}s' https://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/ ; curl -s -o NUL -w ' | http -> HTTP %{http_code} redirect to %{redirect_url}' http://cloudnotes-zes25.denmarkeast.cloudapp.azure.com/
 
 # [75] step 2.13 - Compute: Show the TLS certificate
-openssl-like check (PowerShell SslStream): connect to cloudnotes-zes25.denmarkeast.cloudapp.azure.com:443 and print certificate subject, issuer, validity and TLS version
+$t=New-Object Net.Sockets.TcpClient('cloudnotes-zes25.denmarkeast.cloudapp.azure.com',443); $s=New-Object Net.Security.SslStream($t.GetStream()); $s.AuthenticateAsClient('cloudnotes-zes25.denmarkeast.cloudapp.azure.com'); $c=New-Object Security.Cryptography.X509Certificates.X509Certificate2($s.RemoteCertificate); 'Subject : '+$c.Subject; 'Issuer  : '+$c.Issuer; 'Valid   : '+$c.NotBefore.ToString('yyyy-MM-dd')+' -> '+$c.NotAfter.ToString('yyyy-MM-dd'); 'Protocol: '+$s.SslProtocol; $t.Close()
 
 # [76] step 2.14 - Compute: Upload the mobile-friendly template
 scp -i ~/.ssh/cloudnotes_azure app/templates/base.html azureuser@cloudnotes-zes25.denmarkeast.cloudapp.azure.com:~/app/templates/
